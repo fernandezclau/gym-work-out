@@ -5,11 +5,12 @@ Web app estática (PWA) con un plan de gimnasio para principiantes: 3 días de c
 ## Qué incluye
 
 - **Hoy**: el entrenamiento que toca (rota A → B → C), calentamiento, ejercicios con series para apuntar kg y repeticiones, cardio y estiramientos.
+- **Cambiar ejercicio**: si una máquina está ocupada, cambia el ejercicio por una alternativa durante el entreno; las series se guardan con el que hagas.
 - **Temporizador**: al marcar una serie arranca el descanso y pita al terminar (con el iPhone en silencio no suena).
 - **Progresión**: compara con la última vez y dice si subir peso, mantenerlo o bajarlo.
 - **Plan**: 3 fases de 4 semanas (Aprender → Construir → Progresar), días del plan y semana tipo.
 - **Flexibilidad**: 3 rutinas guiadas (piernas y splits, apertura y pancake, espalda y hombros) con cuenta atrás y aviso sonoro, pautas para estirar bien y ficha de cada estiramiento con lo que estira, lo que fortalece y a qué ayuda.
-- **Progreso**: calendario (gym y flexibilidad), racha de semanas, gráfica por ejercicio e historial.
+- **Progreso**: calendario (gym y flexibilidad), racha de semanas, medidas corporales con gráfica (peso, grasa, perímetros…), récords personales con aviso al superarlos, gráfica por ejercicio e historial.
 - **Guía**: ficha de cada ejercicio con ilustración animada, mapa de los músculos que trabaja, para qué sirve y cómo se hace; glosario y consejos.
 
 Los datos se guardan solo en el móvil (`localStorage`). Desde *Ajustes* (rueda dentada) se puede exportar o importar una copia.

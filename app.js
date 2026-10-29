@@ -13,6 +13,8 @@ const ICON = {
   folder: svg('<path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>'),
   clock: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
   play: svg('<path d="M7 5l12 7-12 7z"/>'),
+  trophy: svg('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4.5a2.5 2.5 0 0 0 2.6 3.5M17 6h2.5a2.5 2.5 0 0 1-2.6 3.5"/>'),
+  swap: svg('<path d="M7 7h12l-3-3M17 17H5l3 3"/>'),
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -41,13 +43,14 @@ function load() {
 }
 let state = load() || { startDate: todayISO(), sessions: [], draft: null };
 state.flex = state.flex || [];
+state.medidas = state.medidas || [];
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
   catch (e) { toast('No se ha podido guardar'); }
 }
 
 // Estado de la interfaz (no se guarda). open: ejercicio desplegado (null = el que toca).
-const ui = { tab: 'hoy', pickedDay: null, open: null, calMonth: null, progEx: null, guia: 'ejercicios', feel: null, rutina: 0 };
+const ui = { tab: 'hoy', pickedDay: null, open: null, calMonth: null, progEx: null, guia: 'ejercicios', feel: null, rutina: 0, metric: 'peso' };
 
 // ---------- Plan ----------
 function weekOf(iso) { return Math.max(1, Math.floor(daysBetween(state.startDate, iso) / 7) + 1); }
@@ -144,17 +147,20 @@ function suggestion(exId, s) {
 }
 
 // ---------- Entrenamiento en curso ----------
+function freshSets(id, phase, week) {
+  const s = schemeFor(id, phase, week);
+  const kg = suggestion(id, s).kg;
+  return Array.from({ length: s.series }, () => ({ kg: kg === undefined ? '' : String(kg), reps: '', done: false }));
+}
+
 function startWorkout(day) {
   const date = todayISO();
   const week = weekOf(date);
   const phase = phaseIndex(week);
   const sets = {};
-  for (const id of DATA.dias[day].ejercicios) {
-    const s = schemeFor(id, phase, week);
-    const kg = suggestion(id, s).kg;
-    sets[id] = Array.from({ length: s.series }, () => ({ kg: kg === undefined ? '' : String(kg), reps: '', done: false }));
-  }
-  state.draft = { day, date, week, phase, startedAt: Date.now(), sets, warmup: [], stretch: [], cardio: false };
+  for (const id of DATA.dias[day].ejercicios) sets[id] = freshSets(id, phase, week);
+  const list = [...DATA.dias[day].ejercicios];
+  state.draft = { day, date, week, phase, startedAt: Date.now(), list, orig: [...list], sets, warmup: [], stretch: [], cardio: false, prs: [] };
   ui.open = null;
   save();
   requestWakeLock();
@@ -163,7 +169,98 @@ function startWorkout(day) {
 }
 
 const exDone = (exId) => state.draft.sets[exId].every((x) => x.done);
-const currentEx = () => DATA.dias[state.draft.day].ejercicios.find((id) => !exDone(id));
+// Ejercicios del entreno en curso (pueden haberse cambiado por alternativas).
+const dayList = (d) => d.list || DATA.dias[d.day].ejercicios;
+const currentEx = () => dayList(state.draft).find((id) => !exDone(id));
+
+// Opciones para sustituir un ejercicio: el original del plan y sus alternativas, sin repetir los que ya están en el entreno.
+function swapOptions(id) {
+  const d = state.draft;
+  const orig = (d.orig || dayList(d))[dayList(d).indexOf(id)];
+  return [orig, ...(DATA.ejercicios[orig].alts || [])].filter((x) => x !== id && !dayList(d).includes(x));
+}
+
+function showSwap(id) {
+  const d = state.draft;
+  const opts = swapOptions(id);
+  openModal('Cambiar ejercicio', `
+    <p class="muted" style="margin:0 6px 10px">En lugar de <b>${DATA.ejercicios[id].nombre}</b>. Las series se guardan con el ejercicio que hagas.</p>
+    <div class="card"><div class="steps">${opts.map((o, n) => `<div class="step">
+      <span class="num">${n + 1}</span>
+      <button type="button" class="step-main" data-action="swap" data-from="${id}" data-to="${o}">
+        <h3>${DATA.ejercicios[o].nombre}</h3><p>${schemeText(DATA.ejercicios[o], schemeFor(o, d.phase, d.week))}</p>
+        <span class="chip solid" style="margin-top:6px">Usar este</span>
+      </button>
+      <button type="button" class="thumb" data-action="swap" data-from="${id}" data-to="${o}" style="border:0;padding:0">${exerciseFigure(o)}</button>
+    </div>`).join('')}</div></div>`);
+}
+
+function swapExercise(from, to) {
+  const d = state.draft;
+  if (d.sets[from].some((x) => x.done) && !confirm('Ya has marcado series de este ejercicio. ¿Cambiarlo igualmente? Se perderán.')) return;
+  if (!d.list) { d.list = [...dayList(d)]; d.orig = [...d.list]; }
+  d.list[d.list.indexOf(from)] = to;
+  delete d.sets[from];
+  d.sets[to] = freshSets(to, d.phase, d.week);
+  ui.open = to;
+  save();
+  closeModal();
+  render();
+}
+
+// ---------- Récords ----------
+// Puntuación de una serie: [valor principal, repeticiones]. Mayor es mejor (en asistidas, menos asistencia).
+function setScore(ex, set) {
+  if (ex.tipo === 'peso') return [ex.asistida ? -num(set.kg) : num(set.kg), num(set.reps)];
+  return [num(set.reps), 0];
+}
+const better = (a, b) => !b || a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]);
+const validSet = (ex, set) => set.done && num(set.reps) > 0 && (ex.tipo !== 'peso' || ex.asistida || num(set.kg) > 0);
+
+function bestOf(exId, sets) {
+  const ex = DATA.ejercicios[exId];
+  let best = null;
+  for (const set of sets) {
+    if (validSet(ex, set) && better(setScore(ex, set), best && setScore(ex, best))) best = set;
+  }
+  return best;
+}
+
+function recordOf(exId) {
+  let rec = null;
+  for (const s of [...state.sessions].sort((a, b) => a.date.localeCompare(b.date))) {
+    const b = bestOf(exId, s.sets[exId] || []);
+    if (b && (!rec || better(setScore(DATA.ejercicios[exId], b), setScore(DATA.ejercicios[exId], rec.set)))) rec = { set: b, date: s.date };
+  }
+  return rec;
+}
+
+function describeBest(ex, set) {
+  if (ex.tipo === 'tiempo') return `${num(set.reps)} s`;
+  if (ex.tipo === 'corporal') return `${num(set.reps)} reps`;
+  return `${ex.asistida ? 'asist. ' : ''}${fmtKg(num(set.kg))} kg × ${num(set.reps)}`;
+}
+
+// Récords que supera el entreno en curso respecto al historial (solo si ya había marca previa).
+function draftRecords(d) {
+  return dayList(d).flatMap((id) => {
+    const prev = recordOf(id);
+    const now = bestOf(id, d.sets[id] || []);
+    const ex = DATA.ejercicios[id];
+    return prev && now && better(setScore(ex, now), setScore(ex, prev.set)) ? [{ id, set: now }] : [];
+  });
+}
+
+function checkRecord(exId, set) {
+  const d = state.draft;
+  const ex = DATA.ejercicios[exId];
+  d.prs = d.prs || [];
+  const prev = recordOf(exId);
+  if (d.prs.includes(exId) || !prev || !validSet(ex, set) || !better(setScore(ex, set), setScore(ex, prev.set))) return;
+  d.prs.push(exId);
+  save();
+  toast(`¡Nuevo récord! ${ex.nombre}: ${describeBest(ex, set)}`);
+}
 
 function toggleSet(exId, i) {
   const d = state.draft;
@@ -172,7 +269,10 @@ function toggleSet(exId, i) {
   set.done = !set.done;
   if (set.done && !set.reps) set.reps = String(s.max);
   save();
-  if (set.done) startTimer(s.descanso);
+  if (set.done) {
+    startTimer(s.descanso);
+    checkRecord(exId, set);
+  }
 
   // Al completar un ejercicio, se despliega el siguiente.
   if (exDone(exId)) {
@@ -190,9 +290,12 @@ function finishModal() {
   const d = state.draft;
   const all = Object.values(d.sets).flat();
   const done = all.filter((x) => x.done).length;
+  const prs = draftRecords(d);
   ui.feel = null;
   openModal('¿Qué tal ha ido?', `
     <p class="muted" style="margin:0 6px">Series hechas: ${done} de ${all.length}${d.cardio ? ' · cardio hecho' : ''}</p>
+    ${prs.length ? `<div class="card" style="margin-top:10px"><h3>${ICON.trophy} Récords de hoy</h3>
+      ${prs.map((r) => `<p>${DATA.ejercicios[r.id].nombre}: <b>${describeBest(DATA.ejercicios[r.id], r.set)}</b></p>`).join('')}</div>` : ''}
     <div class="feel">
       <button type="button" data-action="feel" data-v="facil">Fácil</button>
       <button type="button" data-action="feel" data-v="bien">Bien</button>
@@ -211,10 +314,11 @@ function saveSession() {
     const doneSets = list.filter((x) => x.done);
     if (doneSets.length) sets[id] = doneSets;
   }
+  const prs = draftRecords(d).map((r) => r.id);
   state.sessions.push({
     id: Date.now().toString(36),
     date: d.date, day: d.day, week: d.week, phase: d.phase,
-    sets, cardio: d.cardio, feel: ui.feel,
+    sets, cardio: d.cardio, feel: ui.feel, prs,
     minutes: Math.round((Date.now() - d.startedAt) / 60000),
     finishedAt: Date.now(),
   });
@@ -227,7 +331,8 @@ function saveSession() {
   window.scrollTo(0, 0);
   render();
   const streak = weekStreak();
-  toast(streak > 1 ? `¡Guardado! Racha de ${streak} semanas` : '¡Entrenamiento guardado!');
+  toast(prs.length ? `¡Guardado con ${prs.length} récord${prs.length > 1 ? 's' : ''}!`
+    : streak > 1 ? `¡Guardado! Racha de ${streak} semanas` : '¡Entrenamiento guardado!');
 }
 
 // ---------- Temporizador de descanso ----------
@@ -477,6 +582,7 @@ function exPanel(id) {
       <button type="button" class="btn-small" data-action="add-set" data-id="${id}">+ Serie</button>
       ${list.length > 1 ? `<button type="button" class="btn-small" data-action="remove-set" data-id="${id}">− Serie</button>` : ''}
       <button type="button" class="btn-small" data-action="ex-info" data-id="${id}">Cómo se hace</button>
+      ${swapOptions(id).length ? `<button type="button" class="btn-small" data-action="swap-menu" data-id="${id}">Cambiar</button>` : ''}
     </div>
   </div>`;
 }
@@ -486,7 +592,8 @@ function viewWorkout() {
   const plan = DATA.dias[d.day];
   const current = currentEx();
   const open = ui.open === null ? current : ui.open;
-  const doneCount = plan.ejercicios.filter(exDone).length;
+  const list = dayList(d);
+  const doneCount = list.filter(exDone).length;
   const started = new Date(d.startedAt);
 
   let html = `<div class="card">
@@ -494,7 +601,7 @@ function viewWorkout() {
     <h2 class="title">${plan.nombre}</h2>
     <div class="chips">
       <span class="chip solid">${ICON.play}${d.date === todayISO() ? '' : `${fmtDate(d.date)} `}${pad(started.getHours())}:${pad(started.getMinutes())}</span>
-      ${progress(doneCount, plan.ejercicios.length)}
+      ${progress(doneCount, list.length)}
     </div>
   </div>`;
 
@@ -507,15 +614,16 @@ function viewWorkout() {
     </details></div></div>`;
 
   html += `<div class="tl-block"><span class="tl-label">Ejercicios</span><div class="card"><div class="steps">`;
-  plan.ejercicios.forEach((id, n) => {
+  list.forEach((id, n) => {
     const ex = DATA.ejercicios[id];
+    const swapped = d.orig && d.orig[n] !== id;
     const s = schemeFor(id, d.phase, d.week);
     const done = exDone(id);
     const isCur = id === current;
     html += `<div class="step ${done ? 'done' : ''} ${isCur ? 'current' : ''}" id="ex-${id}">
       <span><span class="num">${n + 1}</span>${isCur ? '<span class="now">En curso</span>' : ''}</span>
       <button type="button" class="step-main" data-action="toggle-open" data-id="${id}">
-        <h3>${ex.nombre}</h3>${id === open ? schemeChips(ex, s) : `<p>${schemeText(ex, s)}</p>`}
+        <h3>${ex.nombre}</h3>${swapped ? `<p>en lugar de ${DATA.ejercicios[d.orig[n]].nombre}</p>` : ''}${id === open ? schemeChips(ex, s) : `<p>${schemeText(ex, s)}</p>`}
       </button>
       <span class="side"><span class="box ${done ? 'on' : ''}">${ICON.check}</span>${done ? `${d.sets[id].length} series` : ''}</span>
       ${id === open ? exPanel(id) : ''}
@@ -612,6 +720,9 @@ function viewProgreso() {
     <p class="muted" style="margin-top:8px">A, B, C: días de gym · F: flexibilidad</p>
   </div>`;
 
+  html += viewMedidas();
+  html += viewRecords();
+
   // Evolución por ejercicio
   const withHistory = Object.keys(DATA.ejercicios).filter((id) => state.sessions.some((s) => s.sets[id]));
   html += label('Evolución');
@@ -641,13 +752,99 @@ function viewProgreso() {
     const feelTxt = { facil: 'Fácil', bien: 'Bien', duro: 'Duro' };
     html += `<div class="card">${sessionsSorted().map((s) => {
       const n = Object.values(s.sets).flat().length;
-      const extra = [`${n} series`, s.cardio ? 'cardio' : '', s.minutes ? `${s.minutes} min` : '', feelTxt[s.feel] || ''].filter(Boolean).join(' · ');
+      const prs = (s.prs || []).length;
+      const extra = [`${n} series`, s.cardio ? 'cardio' : '', s.minutes ? `${s.minutes} min` : '', feelTxt[s.feel] || '',
+        prs ? `${prs} récord${prs > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
       return `<button type="button" class="list-row" data-action="session-open" data-id="${esc(s.id)}">
         <span class="grow"><span class="muted">${cap(fmtDate(s.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</span><br>
         <b>Día ${esc(s.day)} · ${DATA.dias[s.day]?.nombre ?? ''}</b><br><span class="muted">${extra}</span></span>${ICON.chev}
       </button>`;
     }).join('')}</div>`;
   }
+  return html;
+}
+
+// ---------- Medidas corporales ----------
+// Se guardan solo en este dispositivo, como el resto de datos.
+const METRICS = [
+  ['peso', 'Peso', 'kg'], ['grasa', 'Grasa', '%'], ['musculo', 'Músculo', 'kg'],
+  ['cintura', 'Cintura', 'cm'], ['cadera', 'Cadera', 'cm'], ['muslo', 'Muslo', 'cm'], ['brazo', 'Brazo', 'cm'],
+];
+const medidasSorted = () => [...state.medidas].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+
+function viewMedidas() {
+  const all = medidasSorted();
+  let html = label('Medidas', `<button type="button" class="btn-small" data-action="add-measure">+ Añadir</button>`);
+  if (!all.length) {
+    return `${html}<div class="card empty">Apunta tu peso, % de grasa o perímetros (por ejemplo, los del estudio del gimnasio) para ver cómo evolucionan.<br><br><span class="small">Solo se guardan en este dispositivo.</span></div>`;
+  }
+  const used = METRICS.filter(([k]) => all.some((m) => m[k] !== undefined));
+  if (!used.some(([k]) => k === ui.metric)) ui.metric = used[0][0];
+  const [key, name, unit] = METRICS.find(([k]) => k === ui.metric);
+  const points = all.filter((m) => m[key] !== undefined).map((m) => ({ date: m.date, value: m[key] }));
+  const last = points[points.length - 1];
+  const diff = last.value - points[0].value;
+
+  html += `<div class="card">
+    <div class="chips" style="margin-bottom:12px">${used.map(([k, n]) => `<button type="button" class="chip ${k === key ? 'on' : 'soft'}" data-action="pick-metric" data-v="${k}">${n}</button>`).join('')}</div>
+    <div class="stat" style="box-shadow:none;padding:0"><b>${fmtKg(last.value)} <span style="font-size:20px">${unit}</span></b>
+      <span>${name} · ${fmtDate(last.date)}${points.length > 1 ? ` · ${diff > 0 ? '+' : diff < 0 ? '−' : ''}${fmtKg(Math.abs(Math.round(diff * 10) / 10))} ${unit} desde ${fmtDate(points[0].date)}` : ''}</span></div>
+    ${chartSVG(points)}
+    <details style="margin-top:10px"><summary><span class="grow muted">Todas las mediciones (${all.length})</span>${ICON.chev}</summary>
+      ${all.slice().reverse().map((m) => `<button type="button" class="list-row" data-action="measure-delete" data-id="${esc(m.id)}">
+        <span class="grow"><b>${fmtDate(m.date, { day: 'numeric', month: 'short', year: 'numeric' })}</b><br>
+        <span class="muted">${METRICS.filter(([k]) => m[k] !== undefined).map(([k, n, u]) => `${n} ${fmtKg(m[k])} ${u}`).join(' · ')}</span></span>
+        <span class="muted small">Borrar</span>
+      </button>`).join('')}
+    </details>
+    <p class="muted" style="margin-top:8px">Solo se guardan en este dispositivo.</p>
+  </div>`;
+  return html;
+}
+
+function showMeasureForm() {
+  openModal('Nueva medición', `
+    <div class="card">
+      <label class="muted" for="m-date">Fecha</label>
+      <input type="date" id="m-date" value="${todayISO()}" style="margin:6px 0 14px">
+      <div class="measure-grid">
+        ${METRICS.map(([k, n, u]) => `<label><span class="muted">${n} (${u})</span>
+          <input type="text" inputmode="decimal" id="m-${k}" placeholder="—"></label>`).join('')}
+      </div>
+      <p class="muted" style="margin-top:10px">Rellena solo lo que tengas. Mide siempre en las mismas condiciones (por ejemplo, por la mañana en ayunas).</p>
+      <p id="m-error" class="small" style="color:var(--dot);margin-top:6px" hidden>Rellena al menos un valor.</p>
+    </div>
+    <button type="button" class="btn" data-action="save-measure">Guardar</button>
+  `);
+}
+
+function saveMeasure() {
+  const entry = { id: Date.now().toString(36), date: $('#m-date').value || todayISO() };
+  for (const [k] of METRICS) {
+    const raw = $(`#m-${k}`).value.trim();
+    if (raw && num(raw) > 0) entry[k] = num(raw);
+  }
+  if (Object.keys(entry).length === 2) { $('#m-error').hidden = false; return; }
+  state.medidas.push(entry);
+  save();
+  closeModal();
+  render();
+  toast('Medición guardada');
+}
+
+function viewRecords() {
+  const recs = Object.keys(DATA.ejercicios)
+    .map((id) => ({ id, rec: recordOf(id) }))
+    .filter((r) => r.rec)
+    .sort((a, b) => b.rec.date.localeCompare(a.rec.date));
+  let html = label('Récords', recs.length ? `<span class="muted">${recs.length}</span>` : '');
+  if (!recs.length) return `${html}<div class="card empty">Tus mejores marcas aparecerán aquí. Cuando superes una durante el entreno, te avisaré.</div>`;
+  const recent = todayISO(new Date(Date.now() - 7 * 86400000));
+  html += `<div class="card">${recs.map(({ id, rec }) => `<button type="button" class="list-row" data-action="ex-info" data-id="${id}">
+      <span class="grow"><b>${DATA.ejercicios[id].nombre}</b><br><span class="muted">${fmtDate(rec.date)}</span></span>
+      ${rec.date >= recent && state.sessions.some((x) => x.date === rec.date && (x.prs || []).includes(id)) ? '<span class="chip solid">Nuevo</span>' : ''}
+      <span style="white-space:nowrap">${describeBest(DATA.ejercicios[id], rec.set)}</span>
+    </button>`).join('')}</div>`;
   return html;
 }
 
@@ -958,7 +1155,7 @@ async function importData(file) {
     const data = JSON.parse(await file.text());
     if (!Array.isArray(data.sessions) || typeof data.startDate !== 'string') throw new Error('formato');
     if (!confirm(`La copia tiene ${data.sessions.length} entrenamientos. ¿Reemplazar los datos actuales?`)) return;
-    state = { startDate: data.startDate, sessions: data.sessions, draft: data.draft || null, flex: data.flex || [] };
+    state = { startDate: data.startDate, sessions: data.sessions, draft: data.draft || null, flex: data.flex || [], medidas: data.medidas || [] };
     save();
     closeModal();
     render();
@@ -989,6 +1186,17 @@ document.addEventListener('click', (e) => {
     case 'ex-info': showExercise(id); break;
     case 'day-info': showDay(day); break;
     case 'settings': showSettings(); break;
+    case 'swap-menu': showSwap(id); break;
+    case 'swap': swapExercise(el.dataset.from, el.dataset.to); break;
+    case 'pick-metric': ui.metric = v; render(); break;
+    case 'add-measure': showMeasureForm(); break;
+    case 'save-measure': saveMeasure(); break;
+    case 'measure-delete':
+      if (confirm('¿Borrar esta medición?')) {
+        state.medidas = state.medidas.filter((m) => m.id !== id);
+        save(); render();
+      }
+      break;
     case 'pick-rutina': ui.rutina = Number(v); render(); break;
     case 'start-flex': startFlex(); break;
     case 'flex-prev': goStep(player.i - 1); break;
@@ -1059,7 +1267,7 @@ document.addEventListener('click', (e) => {
     case 'import': $('#import-file').click(); break;
     case 'reset':
       if (confirm('¿Borrar todo el historial y empezar de cero? No se puede deshacer.')) {
-        state = { startDate: todayISO(), sessions: [], draft: null, flex: [] };
+        state = { startDate: todayISO(), sessions: [], draft: null, flex: [], medidas: [] };
         save(); stopTimer(); closeModal(); render(); toast('Datos borrados');
       }
       break;
