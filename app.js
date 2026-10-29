@@ -40,13 +40,14 @@ function load() {
   return null;
 }
 let state = load() || { startDate: todayISO(), sessions: [], draft: null };
+state.flex = state.flex || [];
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
   catch (e) { toast('No se ha podido guardar'); }
 }
 
 // Estado de la interfaz (no se guarda). open: ejercicio desplegado (null = el que toca).
-const ui = { tab: 'hoy', pickedDay: null, open: null, calMonth: null, progEx: null, guia: 'ejercicios', feel: null };
+const ui = { tab: 'hoy', pickedDay: null, open: null, calMonth: null, progEx: null, guia: 'ejercicios', feel: null, rutina: 0 };
 
 // ---------- Plan ----------
 function weekOf(iso) { return Math.max(1, Math.floor(daysBetween(state.startDate, iso) / 7) + 1); }
@@ -60,6 +61,8 @@ function schemeFor(exId, phase, week) {
   if (week === 1 && ex.cat === 'compuesto') s.series = Math.max(2, s.series - 1);
   return s;
 }
+
+const getEx = (id) => DATA.ejercicios[id] || DATA.flex[id];
 
 const repsText = (ex, s) => `${s.series} × ${s.min}-${s.max}${ex.tipo === 'tiempo' ? ' s' : ''}`;
 function schemeText(ex, s) {
@@ -381,7 +384,7 @@ const label = (text, extra = '') => `<div class="label">${ICON.folder}<span clas
 
 // Paso numerado con miniatura del ejercicio que abre su ficha.
 function exStep(id, n, sub) {
-  const name = DATA.ejercicios[id].nombre;
+  const name = getEx(id).nombre;
   return `<div class="step">
     <span class="num">${n}</span>
     <button type="button" class="step-main" data-action="ex-info" data-id="${id}"><h3>${name}</h3><p>${sub}</p></button>
@@ -395,7 +398,7 @@ const textStep = (n, title, sub) => `<div class="step"><span class="num">${n}</s
 function weekStrip() {
   const today = todayISO();
   const monday = parseISO(mondayOf(today));
-  const trained = new Set(state.sessions.map((s) => s.date));
+  const trained = new Set([...state.sessions, ...state.flex].map((s) => s.date));
   let html = '<div class="week-strip">';
   for (let i = 0; i < 7; i++) {
     const d = new Date(monday);
@@ -588,6 +591,7 @@ function viewProgreso() {
   ui.calMonth = m;
   const trained = {};
   for (const s of state.sessions) (trained[s.date] = trained[s.date] || []).push(s.day);
+  const flexDays = new Set(state.flex.map((f) => f.date));
   const daysIn = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
   const offset = (new Date(m.getFullYear(), m.getMonth(), 1).getDay() + 6) % 7;
   let cells = ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((x) => `<div class="dow">${x}</div>`).join('');
@@ -595,7 +599,8 @@ function viewProgreso() {
   for (let day = 1; day <= daysIn; day++) {
     const iso = todayISO(new Date(m.getFullYear(), m.getMonth(), day));
     const t = trained[iso];
-    cells += `<div class="d ${t ? 'trained' : ''} ${iso === today ? 'today' : ''}">${day}${t ? `<small>${t.join('')}</small>` : ''}</div>`;
+    const marks = (t || []).join('') + (flexDays.has(iso) ? 'F' : '');
+    cells += `<div class="d ${t ? 'trained' : ''} ${flexDays.has(iso) ? 'flex' : ''} ${iso === today ? 'today' : ''}">${day}${marks ? `<small>${marks}</small>` : ''}</div>`;
   }
   html += `<div class="card">
     <div class="cal-head">
@@ -604,6 +609,7 @@ function viewProgreso() {
       <button type="button" class="icon-btn" data-action="cal-next" aria-label="Mes siguiente">${ICON.next}</button>
     </div>
     <div class="cal">${cells}</div>
+    <p class="muted" style="margin-top:8px">A, B, C: días de gym · F: flexibilidad</p>
   </div>`;
 
   // Evolución por ejercicio
@@ -675,9 +681,147 @@ function viewGuia() {
   return html;
 }
 
+// ---------- Flexibilidad ----------
+// Pasos de una rutina: [id, series, segundos, porLado]. Cada estiramiento va precedido de 5 s para colocarse.
+const PREP = 5;
+function routineSteps(r) {
+  const steps = [];
+  for (const [id, series, secs, porLado] of r.pasos) {
+    for (let n = 1; n <= series; n++) {
+      for (const lado of porLado ? ['lado derecho', 'lado izquierdo'] : ['']) {
+        steps.push({ id, secs, label: [`Serie ${n} de ${series}`, lado].filter(Boolean).join(' · ') });
+      }
+    }
+  }
+  return steps;
+}
+const routineMinutes = (r) => Math.round(routineSteps(r).reduce((t, st) => t + st.secs + PREP, 0) / 60);
+const flexDose = ([, series, secs, porLado]) => `${series} × ${secs} s${porLado ? ' por lado' : ''}`;
+
+function viewFlex() {
+  const r = DATA.rutinasFlex[ui.rutina];
+  const month = todayISO().slice(0, 7);
+  const thisMonth = state.flex.filter((f) => f.date.startsWith(month)).length;
+
+  let html = label('Rutinas',
+    `<span class="chips">${DATA.rutinasFlex.map((x, i) => `<button type="button" class="chip ${i === ui.rutina ? 'on' : 'soft'}" data-action="pick-rutina" data-v="${i}">${i + 1}</button>`).join('')}</span>`);
+
+  html += `<div class="card">
+    <div class="eyebrow">${r.foco}</div>
+    <h2 class="title">${r.nombre}</h2>
+    <div class="chips" style="margin-bottom:12px">
+      <span class="chip solid">~${routineMinutes(r)} min</span>
+      <span class="chip">${r.pasos.length} ejercicios</span>
+      ${progress(thisMonth, 8, 'este mes')}
+    </div>
+    <div class="steps">${r.pasos.map((p, n) => exStep(p[0], n + 1, `${flexDose(p)} · ${DATA.flex[p[0]].tipo}`)).join('')}</div>
+    <button type="button" class="btn" data-action="start-flex">Empezar rutina guiada</button>
+  </div>`;
+
+  html += `<div class="card"><details>
+    <summary><span class="grow"><h3>Cómo estirar bien</h3></span>${ICON.chev}</summary>
+    <div class="steps">${DATA.pautasFlex.map((t, i) => `<div class="step"><span class="num">${i + 1}</span><div class="step-main"><p style="color:var(--ink);font-size:15px">${t}</p></div><span></span></div>`).join('')}</div>
+  </details></div>`;
+
+  html += label('Todos los estiramientos', `<span class="muted">${Object.keys(DATA.flex).length}</span>`);
+  html += `<div class="grid2">${Object.entries(DATA.flex).map(([id, ex]) => `<button type="button" class="tile" data-action="ex-info" data-id="${id}">
+      <div class="art">${exerciseFigure(id)}</div>
+      <h3>${ex.nombre}</h3>
+      <span class="muted" style="font-size:13px">${ex.tipo} · ${ex.estira.map((m) => DATA.musculos[m]).join(', ')}</span>
+    </button>`).join('')}</div>`;
+  return html;
+}
+
+// Reproductor guiado: cuenta atrás por paso, pitido al terminar y avance automático.
+const player = { steps: [], i: 0, phase: 'prep', end: 0, left: 0, paused: false, id: null, rutina: 0 };
+
+function startFlex() {
+  unlockAudio();
+  Object.assign(player, { steps: routineSteps(DATA.rutinasFlex[ui.rutina]), rutina: ui.rutina, i: 0, paused: false });
+  requestWakeLock();
+  goStep(0);
+  clearInterval(player.id);
+  player.id = setInterval(playerTick, 250);
+}
+
+function goStep(i) {
+  player.i = Math.max(0, Math.min(i, player.steps.length - 1));
+  player.phase = 'prep';
+  player.left = PREP;
+  player.end = Date.now() + PREP * 1000;
+  renderPlayer();
+}
+
+function renderPlayer() {
+  const st = player.steps[player.i];
+  const ex = DATA.flex[st.id];
+  const prep = player.phase === 'prep';
+  const r = DATA.rutinasFlex[player.rutina];
+  openModal(r.nombre, `
+    <div class="${prep ? 'prep' : ''}">
+      <div class="card" style="padding:10px"><div class="fig-card">${exerciseFigure(st.id, { ghost: true })}</div></div>
+      <div class="card" style="text-align:center">
+        <div class="eyebrow">Paso ${player.i + 1} de ${player.steps.length}</div>
+        <h2 class="title" style="margin-bottom:2px">${ex.nombre}</h2>
+        <p class="muted">${st.label}</p>
+        <div class="player-time" id="player-time">${fmtClock(Math.ceil(player.left))}</div>
+        <p class="muted" id="player-phase">${prep ? 'Colócate…' : player.paused ? 'En pausa' : 'Mantén y respira'}</p>
+        <div class="player-bar"><div style="width:${(player.i / player.steps.length) * 100}%"></div></div>
+        <div class="player-ctrl">
+          <button type="button" class="btn ghost" data-action="flex-prev" ${player.i ? '' : 'disabled'}>Atrás</button>
+          <button type="button" class="btn" data-action="flex-pause">${player.paused ? 'Seguir' : 'Pausa'}</button>
+          <button type="button" class="btn ghost" data-action="flex-next">${player.i === player.steps.length - 1 ? 'Fin' : 'Saltar'}</button>
+        </div>
+      </div>
+      <div class="card"><h3>Cómo se hace</h3><ol>${ex.pasos.map((p) => `<li>${p}</li>`).join('')}</ol>
+        ${ex.cuidado ? `<p class="muted" style="margin-top:8px">${ex.cuidado}</p>` : ''}</div>
+    </div>`);
+  animateFigure($('#modal-body .fig'));
+}
+
+function playerTick() {
+  if (player.paused) return;
+  player.left = Math.max(0, (player.end - Date.now()) / 1000);
+  const el = $('#player-time');
+  if (el) el.textContent = fmtClock(Math.ceil(player.left));
+  if (player.left > 0) return;
+  if (player.phase === 'prep') {
+    player.phase = 'hold';
+    player.left = player.steps[player.i].secs;
+    player.end = Date.now() + player.left * 1000;
+    renderPlayer();
+    return;
+  }
+  beep();
+  if (player.i < player.steps.length - 1) goStep(player.i + 1);
+  else finishFlex();
+}
+
+function togglePause() {
+  player.paused = !player.paused;
+  if (!player.paused) player.end = Date.now() + player.left * 1000;
+  renderPlayer();
+}
+
+function stopPlayer() {
+  clearInterval(player.id);
+  player.id = null;
+  if (!state.draft) releaseWakeLock();
+}
+
+function finishFlex() {
+  stopPlayer();
+  state.flex.push({ date: todayISO(), rutina: DATA.rutinasFlex[player.rutina].nombre, finishedAt: Date.now() });
+  save();
+  closeModal();
+  render();
+  toast('¡Rutina completada!');
+}
+
 const VIEWS = {
   hoy: { title: 'Hoy', render: viewHoy },
   plan: { title: 'Plan', render: viewPlan },
+  flex: { title: 'Flexi', render: viewFlex },
   progreso: { title: 'Progreso', render: viewProgreso },
   guia: { title: 'Guía', render: viewGuia },
 };
@@ -703,30 +847,34 @@ function openModal(title, body) {
 function closeModal() { if ($('#modal').open) $('#modal').close(); }
 
 function showExercise(id) {
-  const ex = DATA.ejercicios[id];
+  const ex = getEx(id);
+  const isFlex = !!DATA.flex[id];
   const yt = `https://www.youtube.com/results?search_query=${encodeURIComponent(ex.yt)}`;
-  const muscleChips = [
-    ...ex.prim.map((m) => `<span class="chip solid">${DATA.musculos[m]}</span>`),
-    ...ex.sec.map((m) => `<span class="chip">${DATA.musculos[m]}</span>`),
-  ].join('');
+  const chipList = (ids, cls) => ids.map((m) => `<span class="chip ${cls}">${DATA.musculos[m]}</span>`).join('');
+  const muscles = isFlex
+    ? `<h3>Qué estira y qué fortalece</h3>
+      ${bodyMap(ex.estira, [], ex.fortalece)}
+      <div class="legend"><span><i></i>Estira</span>${ex.fortalece.length ? '<span><i class="alt"></i>Fortalece</span>' : ''}</div>
+      <p class="muted" style="margin-bottom:6px">Estira</p><div class="chips">${chipList(ex.estira, 'solid')}</div>
+      ${ex.fortalece.length ? `<p class="muted" style="margin:10px 0 6px">Fortalece</p><div class="chips">${chipList(ex.fortalece, '')}</div>` : ''}`
+    : `<h3>Qué fortalece</h3>
+      ${bodyMap(ex.prim, ex.sec)}
+      <div class="legend"><span><i></i>Principal</span>${ex.sec.length ? '<span><i class="sec"></i>Secundario</span>' : ''}</div>
+      <div class="chips">${chipList(ex.prim, 'solid')}${chipList(ex.sec, '')}</div>`;
   const stepsList = ex.pasos.map((p, i) => `<div class="step"><span class="num">${i + 1}</span><div class="step-main"><p style="color:var(--ink);font-size:15px">${p}</p></div><span></span></div>`).join('');
   openModal(ex.nombre, `
     <div class="card" style="padding:10px">
       <div class="fig-card">${exerciseFigure(id, { ghost: true })}</div>
       <p class="fig-caption">Posición inicial ↔ final</p>
     </div>
-    <div class="card">
-      <h3>Qué fortalece</h3>
-      ${bodyMap(ex.prim, ex.sec)}
-      <div class="legend"><span><i></i>Principal</span>${ex.sec.length ? '<span><i class="sec"></i>Secundario</span>' : ''}</div>
-      <div class="chips">${muscleChips}</div>
-    </div>
-    <div class="card"><h3>Para qué sirve</h3><p>${ex.para}</p></div>
+    ${isFlex ? `<div class="chips" style="margin:0 6px 10px"><span class="chip solid">${ex.tipo}</span><span class="chip soft">${ex.grupo}</span></div>` : ''}
+    <div class="card">${muscles}</div>
+    <div class="card"><h3>${isFlex ? 'A qué ayuda' : 'Para qué sirve'}</h3><p>${ex.para}</p></div>
     <div class="card"><h3>Cómo se hace</h3><div class="steps">${stepsList}</div></div>
     <div class="card"><h3>Errores comunes</h3><ul>${ex.errores.map((p) => `<li>${p}</li>`).join('')}</ul></div>
     ${ex.cuidado ? `<div class="card" style="background:var(--accent-soft);box-shadow:none"><h3>Con cuidado</h3><p>${ex.cuidado}</p></div>` : ''}
     ${ex.nota ? `<div class="card"><h3>Nota</h3><p>${ex.nota}</p></div>` : ''}
-    <div class="card"><h3>Alternativa</h3><p>${ex.alternativa}</p>
+    <div class="card"><h3>${isFlex ? 'Versión más fácil' : 'Alternativa'}</h3><p>${isFlex ? ex.facil : ex.alternativa}</p>
       <a class="btn ghost" style="margin-top:12px;text-decoration:none" href="${yt}" target="_blank" rel="noopener">Ver vídeos en YouTube</a>
     </div>
   `);
@@ -810,7 +958,7 @@ async function importData(file) {
     const data = JSON.parse(await file.text());
     if (!Array.isArray(data.sessions) || typeof data.startDate !== 'string') throw new Error('formato');
     if (!confirm(`La copia tiene ${data.sessions.length} entrenamientos. ¿Reemplazar los datos actuales?`)) return;
-    state = { startDate: data.startDate, sessions: data.sessions, draft: data.draft || null };
+    state = { startDate: data.startDate, sessions: data.sessions, draft: data.draft || null, flex: data.flex || [] };
     save();
     closeModal();
     render();
@@ -841,6 +989,14 @@ document.addEventListener('click', (e) => {
     case 'ex-info': showExercise(id); break;
     case 'day-info': showDay(day); break;
     case 'settings': showSettings(); break;
+    case 'pick-rutina': ui.rutina = Number(v); render(); break;
+    case 'start-flex': startFlex(); break;
+    case 'flex-prev': goStep(player.i - 1); break;
+    case 'flex-next':
+      if (player.i < player.steps.length - 1) goStep(player.i + 1);
+      else finishFlex();
+      break;
+    case 'flex-pause': togglePause(); break;
     case 'toggle-open': {
       const isOpen = (ui.open === null ? currentEx() : ui.open) === id;
       ui.open = isOpen ? '' : id;
@@ -903,7 +1059,7 @@ document.addEventListener('click', (e) => {
     case 'import': $('#import-file').click(); break;
     case 'reset':
       if (confirm('¿Borrar todo el historial y empezar de cero? No se puede deshacer.')) {
-        state = { startDate: todayISO(), sessions: [], draft: null };
+        state = { startDate: todayISO(), sessions: [], draft: null, flex: [] };
         save(); stopTimer(); closeModal(); render(); toast('Datos borrados');
       }
       break;
@@ -926,6 +1082,8 @@ document.addEventListener('change', (e) => {
 
 // Seleccionar el contenido al tocar un campo, para sobrescribir rápido.
 document.addEventListener('focusin', (e) => { if (e.target.dataset.field) e.target.select(); });
+
+$('#modal').addEventListener('close', () => { if (player.id) stopPlayer(); });
 
 // ---------- Arranque ----------
 if (!load()) save();

@@ -115,6 +115,77 @@ const POSES = {
     b: pose({ eN: [122, 50], hN: [142, 50], kN: [106, 108], fN: [110, 139], kF: [94, 108], fF: [90, 139] }),
     props: [{ t: 'line', p: [34, 10, 34, 140], w: 5 }, { t: 'cable', from: [38, 50], at: 'hN' }],
   },
+  // ---------- Flexibilidad ----------
+  estocada: {
+    a: { H: [100, 52], N: [98, 66], P: [96, 108], eN: [112, 84], hN: [122, 98], kN: [122, 104], fN: [126, 139], kF: [70, 136], fF: [46, 138] },
+    b: { H: [102, 58], N: [100, 72], P: [102, 114], eN: [114, 90], hN: [124, 100], kN: [126, 106], fN: [126, 139], kF: [72, 137], fF: [48, 138] },
+    props: [],
+  },
+  'media-split': {
+    a: { H: [102, 56], N: [96, 68], P: [84, 108], eN: [104, 92], hN: [112, 116], kN: [112, 124], fN: [140, 136], kF: [84, 138], fF: [58, 138] },
+    b: { H: [130, 80], N: [118, 82], P: [84, 108], eN: [122, 104], hN: [124, 128], kN: [112, 124], fN: [140, 136], kF: [84, 138], fF: [58, 138] },
+    props: [],
+  },
+  paloma: {
+    a: { H: [102, 68], N: [100, 82], P: [96, 124], eN: [108, 104], hN: [112, 128], kN: [126, 134], fN: [104, 136], kF: [63, 131], fF: [30, 138] },
+    b: { H: [144, 114], N: [130, 112], P: [96, 124], eN: [124, 134], hN: [148, 136], kN: [126, 134], fN: [104, 136], kF: [63, 131], fF: [30, 138] },
+    props: [],
+  },
+  pike: {
+    a: { H: [76, 78], N: [74, 92], P: [70, 134], eN: [90, 110], hN: [108, 128], kN: [102, 136], fN: [134, 136] },
+    b: { H: [118, 118], N: [104, 116], P: [70, 134], eN: [118, 126], hN: [136, 130], kN: [102, 136], fN: [134, 136] },
+    props: [],
+  },
+  'pike-activo': {
+    a: { H: [82, 80], N: [78, 94], P: [70, 134], eN: [88, 116], hN: [96, 136], kN: [102, 136], fN: [134, 136] },
+    b: { H: [86, 80], N: [80, 94], P: [70, 134], eN: [88, 116], hN: [96, 136], kN: [102, 128], fN: [132, 120] },
+    props: [],
+  },
+  mariposa: {
+    front: true,
+    a: { H: [100, 74], N: [100, 88], P: [100, 130], eN: [112, 110], hN: [104, 132], eF: [88, 110], hF: [96, 132], kN: [128, 118], fN: [104, 136], kF: [72, 118], fF: [96, 136] },
+    b: { H: [100, 80], N: [100, 94], P: [100, 130], eN: [114, 114], hN: [104, 132], eF: [86, 114], hF: [96, 132], kN: [132, 128], fN: [104, 136], kF: [68, 128], fF: [96, 136] },
+    props: [],
+  },
+  cosaca: {
+    front: true,
+    a: { H: [100, 24], N: [100, 38], P: [100, 80], eN: [112, 58], hN: [104, 74], eF: [88, 58], hF: [96, 74], kF: [126, 110], fF: [140, 139], kN: [74, 110], fN: [60, 139] },
+    b: { H: [110, 54], N: [112, 68], P: [118, 108], eN: [122, 86], hN: [114, 100], eF: [102, 86], hF: [110, 100], kF: [144, 108], fF: [140, 139], kN: [86, 124], fN: [56, 139] },
+    props: [],
+  },
+  pancake: {
+    front: true,
+    a: { H: [100, 76], N: [100, 90], P: [100, 132], eN: [116, 108], hN: [122, 130], eF: [84, 108], hF: [78, 130], kN: [130, 136], fN: [160, 138], kF: [70, 136], fF: [40, 138] },
+    b: { H: [100, 102], N: [100, 112], P: [100, 132], eN: [122, 122], hN: [140, 132], eF: [78, 122], hF: [60, 132], kN: [130, 136], fN: [160, 138], kF: [70, 136], fF: [40, 138] },
+    props: [],
+  },
+  lateral: {
+    front: true,
+    a: { H: [36, 124], N: [50, 130], P: [92, 130], eN: [66, 118], hN: [70, 136], eF: [34, 136], hF: [22, 130], kN: [124, 128], fN: [156, 128], kF: [124, 136], fF: [156, 136] },
+    b: { H: [36, 124], N: [50, 130], P: [92, 130], eN: [66, 118], hN: [70, 136], eF: [34, 136], hF: [22, 130], kN: [122, 114], fN: [150, 96], kF: [124, 136], fF: [156, 136] },
+    props: [],
+  },
+  dislocaciones: {
+    a: pose({ eN: [112, 54], hN: [122, 74] }),
+    b: pose({ eN: [102, 12], hN: [104, -10] }),
+    props: [{ t: 'bar', at: 'hN' }],
+  },
+  cachorro: {
+    a: { H: [142, 128], N: [130, 124], P: [96, 108], eN: [150, 130], hN: [172, 134], kN: [96, 138], fN: [66, 138] },
+    b: { H: [142, 134], N: [128, 132], P: [96, 108], eN: [150, 134], hN: [174, 134], kN: [96, 138], fN: [66, 138] },
+    props: [],
+  },
+  cobra: {
+    front: true,
+    a: { H: [144, 102], N: [132, 112], P: [96, 134], eN: [132, 136], hN: [152, 136], kN: [64, 136], fN: [32, 136] },
+    b: { H: [140, 82], N: [130, 96], P: [98, 132], eN: [132, 116], hN: [134, 136], kN: [64, 136], fN: [32, 136] },
+    props: [],
+  },
+  puente: {
+    a: { H: [40, 130], N: [52, 132], P: [90, 132], eN: [54, 112], hN: [48, 136], kN: [112, 108], fN: [126, 138] },
+    b: { H: [52, 110], N: [60, 100], P: [100, 82], eN: [54, 118], hN: [48, 138], kN: [120, 104], fN: [128, 139] },
+    props: [],
+  },
 };
 
 const JOINTS = ['H', 'N', 'P', 'eN', 'hN', 'eF', 'hF', 'kN', 'fN', 'kF', 'fF'];
@@ -216,6 +287,7 @@ const BODY_FRONT = [
   ['pecho', 8, 46, 9, 7, 0], ['hombros', 19, 38, 7, 6, 0], ['biceps', 23, 56, 4.5, 10, -10],
   ['antebrazos', 27, 82, 4, 11, -8], ['abdomen', 4.5, 72, 4, 15, 0], ['oblicuos', 13, 72, 3.5, 11, 0],
   ['cuadriceps', 10, 122, 7, 19, 3], ['aductores', 3.5, 114, 2.8, 11, 0], ['gemelos', 10, 160, 4, 11, 0],
+  ['flexores', 12, 97, 4, 6, -35],
 ];
 const BODY_BACK = [
   ['trapecio', 7, 38, 8, 8, -20], ['hombrosPost', 19, 39, 7, 6, 0], ['triceps', 23, 56, 4.5, 10, -10],
@@ -236,17 +308,18 @@ function silhouette(cx) {
   return s;
 }
 
-function muscleShapes(list, cx, prim, sec) {
+function muscleShapes(list, cx, prim, sec, alt) {
   return list.map(([id, x, y, rx, ry, rot]) => {
-    const cls = prim.includes(id) ? 'm prim' : sec.includes(id) ? 'm sec' : 'm';
+    const cls = prim.includes(id) ? 'm prim' : alt.includes(id) ? 'm alt' : sec.includes(id) ? 'm sec' : 'm';
     return [-1, 1].map((sgn) => `<ellipse class="${cls}" cx="${cx + sgn * x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${sgn * rot} ${cx + sgn * x} ${y})"/>`).join('');
   }).join('');
 }
 
-function bodyMap(prim = [], sec = []) {
+// prim/sec: principal y secundario; alt: segundo color (en estiramientos, lo que se fortalece).
+function bodyMap(prim = [], sec = [], alt = []) {
   return `<svg class="bodymap" viewBox="0 0 220 200" role="img" aria-label="Músculos trabajados">
-    ${silhouette(55)}${muscleShapes(BODY_FRONT, 55, prim, sec)}
-    ${silhouette(165)}${muscleShapes(BODY_BACK, 165, prim, sec)}
+    ${silhouette(55)}${muscleShapes(BODY_FRONT, 55, prim, sec, alt)}
+    ${silhouette(165)}${muscleShapes(BODY_BACK, 165, prim, sec, alt)}
     <text x="55" y="198" text-anchor="middle">Frente</text>
     <text x="165" y="198" text-anchor="middle">Espalda</text>
   </svg>`;

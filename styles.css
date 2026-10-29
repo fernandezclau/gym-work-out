@@ -238,10 +238,12 @@ details[open] > summary { margin-bottom: 10px; }
 .bodymap .m { fill: var(--m-base); }
 .bodymap .m.prim { fill: var(--accent); }
 .bodymap .m.sec { fill: var(--accent); opacity: .38; }
+.bodymap .m.alt { fill: var(--blue); opacity: .75; }
 .bodymap text { fill: var(--muted); font-size: 10px; }
 .legend { display: flex; justify-content: center; gap: 14px; font-size: 13px; color: var(--muted); margin: 6px 0 10px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 9px; background: var(--accent); margin-right: 5px; vertical-align: -1px; }
 .legend i.sec { opacity: .38; }
+.legend i.alt { background: var(--blue); opacity: .75; }
 
 /* ---------- Temporizador flotante ---------- */
 .timer {
@@ -273,7 +275,8 @@ details[open] > summary { margin-bottom: 10px; }
 .cal .d { aspect-ratio: 1; border-radius: 12px; display: grid; place-items: center; font-size: 15px; position: relative; }
 .cal .d.today { border: 1px solid var(--ink); }
 .cal .d.trained { background: var(--accent-soft); }
-.cal .d.trained small { position: absolute; bottom: 1px; font-size: 9px; color: var(--muted); }
+.cal .d.flex:not(.trained) { border: 1px dashed var(--accent); }
+.cal .d.trained small, .cal .d.flex small { position: absolute; bottom: 1px; font-size: 9px; color: var(--muted); }
 
 select, input[type="date"] {
   font: inherit; color: var(--ink); background: var(--card-2); border: 0; border-radius: 14px; padding: 11px 14px; width: 100%;
@@ -320,3 +323,11 @@ dialog::backdrop { background: rgba(20, 22, 30, .35); }
   background: var(--ink); color: var(--card); padding: 10px 18px; border-radius: 999px; font-size: 15px;
 }
 .toast[hidden] { display: none; }
+
+/* ---------- Reproductor de rutinas ---------- */
+.player-time { font-family: var(--display); font-weight: 700; font-size: 72px; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; margin: 6px 0 2px; }
+.player-bar { height: 4px; border-radius: 9px; background: var(--line); overflow: hidden; margin: 12px 0 4px; }
+.player-bar div { height: 100%; background: var(--accent); }
+.player-ctrl { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 8px; margin-top: 12px; }
+.player-ctrl .btn { margin: 0; }
+.prep .fig-card { opacity: .55; }
