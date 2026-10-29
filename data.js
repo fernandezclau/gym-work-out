@@ -617,7 +617,7 @@ const DATA = {
     },
     'pike-activo': {
       nombre: 'Elevaciones en pike',
-      grupo: 'Piernas', tipo: 'Activo',
+      grupo: 'Piernas', tipo: 'Activo', reps: true,
       estira: ['isquios'], fortalece: ['flexores', 'abdomen', 'cuadriceps'],
       para: 'Flexibilidad activa: entrena la fuerza para subir las piernas en un rango amplio. Es lo que permite mantener posiciones sin ayuda de las manos.',
       pasos: [
@@ -648,7 +648,7 @@ const DATA = {
     },
     cosaca: {
       nombre: 'Sentadilla cosaca',
-      grupo: 'Cadera', tipo: 'Activo',
+      grupo: 'Cadera', tipo: 'Activo', reps: true,
       estira: ['aductores', 'isquios'], fortalece: ['cuadriceps', 'gluteos'],
       para: 'Estira los aductores de la pierna estirada mientras fortaleces la que se dobla. Mejora la apertura lateral de forma activa y protege la ingle.',
       pasos: [
@@ -680,7 +680,7 @@ const DATA = {
     },
     lateral: {
       nombre: 'Elevación lateral tumbado',
-      grupo: 'Cadera', tipo: 'Activo',
+      grupo: 'Cadera', tipo: 'Activo', reps: true,
       estira: ['aductores'], fortalece: ['gluteos', 'oblicuos'],
       para: 'Fortalece el glúteo medio (lateral de la cadera). Da control a las aperturas laterales y estabilidad a rodillas y cadera.',
       pasos: [
@@ -694,7 +694,7 @@ const DATA = {
     },
     dislocaciones: {
       nombre: 'Dislocaciones con palo',
-      grupo: 'Hombros', tipo: 'Movilidad',
+      grupo: 'Hombros', tipo: 'Movilidad', reps: true,
       estira: ['pecho', 'hombros'], fortalece: ['hombrosPost', 'espaldaMedia'],
       para: 'Movilidad de hombro: abre el pecho y entrena el hombro en todo su recorrido. Ideal antes de ejercicios por encima de la cabeza.',
       pasos: [
@@ -754,13 +754,110 @@ const DATA = {
       facil: 'Puente de glúteo con hombros en el suelo.',
       yt: 'puente rueda principiantes',
     },
+    'pike-una': {
+      nombre: 'Elevación de una pierna en pike',
+      grupo: 'Piernas', tipo: 'Activo', reps: true,
+      estira: ['isquios'], fortalece: ['flexores', 'cuadriceps', 'abdomen'],
+      para: 'Versión a una pierna de las elevaciones en pike. Fortalece el flexor de cadera para que puedas subir la pierna estirada sin ayuda: lo que mantiene el split activo y las piernas arriba.',
+      pasos: [
+        'Sentado con las piernas juntas y estiradas, espalda recta.',
+        'Manos en el suelo a los lados de las rodillas (cuanto más adelante, más difícil).',
+        'Sin echarte hacia atrás, despega una pierna estirada unos centímetros del suelo.',
+        'Aguanta 1-2 segundos y bájala despacio. Repite y luego cambia de pierna.',
+      ],
+      errores: ['Doblar la rodilla de la pierna que sube', 'Inclinarse hacia atrás para levantar', 'Girar la pierna hacia fuera'],
+      facil: 'Manos más atrás o rodilla de la otra pierna doblada.',
+      yt: 'seated single leg pike lift',
+    },
+    'pinza-pie': {
+      nombre: 'Tocar el suelo (pinza de pie)',
+      grupo: 'Piernas', tipo: 'Estático',
+      estira: ['isquios', 'gemelos', 'lumbar'], fortalece: [],
+      para: 'Estira toda la parte de atrás del cuerpo. Es la medida clásica de flexibilidad y la base del pike y del split.',
+      pasos: [
+        'De pie con los pies juntos o a la anchura de la cadera.',
+        'Dobla desde la cadera llevando el culo hacia atrás y el pecho hacia los muslos.',
+        'Deja colgar cabeza y brazos y lleva las manos hacia el suelo.',
+        'Si no llegas, dobla un poco las rodillas y ve estirándolas poco a poco.',
+      ],
+      errores: ['Redondear la espalda en vez de doblar desde la cadera', 'Rebotar para llegar más abajo'],
+      facil: 'Rodillas un poco dobladas o manos en unos tacos.',
+      yt: 'standing forward fold tocar el suelo',
+    },
+    'split-tacos': {
+      nombre: 'Deslizamientos al split con tacos',
+      grupo: 'Piernas', tipo: 'Activo', reps: true,
+      estira: ['isquios', 'flexores'], fortalece: ['cuadriceps', 'gluteos'],
+      para: 'Entrena el split frontal de forma dinámica: bajas y subes con control en vez de quedarte colgado. Así ganas rango y fuerza a la vez.',
+      pasos: [
+        'Tacos a los lados de la pierna de delante, manos sobre ellos.',
+        'Nivel 1: rodilla de atrás apoyada y doblada a 90°. Desliza el talón de delante hacia delante bajando hacia el split y vuelve.',
+        'Nivel 2: pierna de atrás estirada en el suelo. Solo se mueve la pierna de delante: deslízala hacia delante y tira de vuelta.',
+        'Repeticiones lentas, bajando solo hasta donde controlas la subida. Haz todas de un lado y cambia.',
+      ],
+      errores: ['Dejarse caer al fondo sin control', 'Cadera abierta hacia un lado', 'Doblar la rodilla de delante'],
+      cuidado: 'Usa calcetines o una toalla bajo el pie de delante para que deslice. Si tira la ingle, quédate más alto.',
+      facil: 'Tacos más altos o menos recorrido.',
+      yt: 'front split slides blocks',
+    },
+    'pierna-pie': {
+      nombre: 'Elevación de pierna de pie',
+      grupo: 'Piernas', tipo: 'Activo', reps: true,
+      estira: ['isquios'], fortalece: ['flexores', 'cuadriceps', 'abdomen'],
+      para: 'Flexibilidad activa del split: levantar la pierna estirada lo más alto posible solo con fuerza, sin impulso.',
+      pasos: [
+        'De pie, de lado a una pared o barra y una mano apoyada.',
+        'Espalda recta y cadera mirando al frente.',
+        'Sube la pierna de fuera estirada hacia delante, lo más alto que puedas sin inclinarte atrás.',
+        'Bájala despacio. Repite y cambia de pierna.',
+      ],
+      errores: ['Balancear la pierna con impulso', 'Inclinar el tronco hacia atrás', 'Doblar la rodilla de apoyo'],
+      facil: 'Menos altura, más lento.',
+      yt: 'standing front leg raise active flexibility',
+    },
+    'cuadriceps-pie': {
+      nombre: 'Cuádriceps de pie',
+      grupo: 'Piernas', tipo: 'Estático',
+      estira: ['cuadriceps', 'flexores'], fortalece: [],
+      para: 'Estira la parte delantera del muslo, necesaria para la pierna de atrás del split y para las posturas hacia atrás.',
+      pasos: [
+        'De pie junto a una pared, con una mano apoyada.',
+        'Dobla una rodilla y agarra el empeine con la mano del mismo lado.',
+        'Rodillas juntas y pelvis metida: lleva el talón hacia el glúteo.',
+        'Para más intensidad, lleva la rodilla un poco hacia atrás.',
+      ],
+      errores: ['Arquear la zona lumbar', 'Separar la rodilla hacia fuera'],
+      facil: 'Hazlo tumbado de lado.',
+      yt: 'estiramiento cuádriceps de pie',
+    },
+    chaturanga: {
+      nombre: 'Chaturanga',
+      grupo: 'Hombros', tipo: 'Fuerza', reps: true,
+      estira: [], fortalece: ['triceps', 'pecho', 'hombros', 'abdomen'],
+      para: 'La flexión de yoga: bajas desde plancha alta con los codos pegados al cuerpo. Fortalece tríceps, pecho y core y protege los hombros en el resto de posturas.',
+      pasos: [
+        'Plancha alta: manos bajo los hombros y cuerpo en línea recta.',
+        'Echa el peso un poco hacia delante, sobre los dedos de los pies.',
+        'Baja despacio con los codos pegados a las costillas hasta que queden a 90°.',
+        'Aguanta un segundo justo encima del suelo y vuelve a subir (o baja al suelo y empieza de nuevo).',
+      ],
+      errores: ['Abrir los codos hacia fuera', 'Hundir los hombros por debajo de los codos', 'Cadera caída'],
+      cuidado: 'Si los hombros caen por debajo de los codos, no bajes tanto.',
+      facil: 'Con las rodillas apoyadas.',
+      yt: 'chaturanga técnica',
+    },
   },
 
   rutinasFlex: [
     {
       nombre: 'Piernas y splits',
-      foco: 'Flexores de cadera, isquios y glúteo',
-      pasos: [['estocada', 2, 40, true], ['media-split', 2, 40, true], ['paloma', 2, 45, true], ['pike', 2, 45, false], ['pike-activo', 2, 25, false]],
+      foco: 'Isquios, flexores de cadera y glúteo',
+      pasos: [['pinza-pie', 2, 40, false], ['estocada', 2, 40, true], ['cuadriceps-pie', 2, 30, true], ['media-split', 2, 40, true], ['paloma', 2, 45, true], ['pike', 2, 45, false], ['pike-una', 2, 20, true]],
+    },
+    {
+      nombre: 'Split frontal',
+      foco: 'Rango y fuerza para el split',
+      pasos: [['estocada', 2, 40, true], ['media-split', 2, 40, true], ['split-tacos', 3, 40, true], ['pierna-pie', 2, 25, true], ['pike-activo', 2, 25, false]],
     },
     {
       nombre: 'Apertura y pancake',
@@ -770,7 +867,7 @@ const DATA = {
     {
       nombre: 'Espalda y hombros',
       foco: 'Pecho, hombros y columna',
-      pasos: [['dislocaciones', 2, 30, false], ['cachorro', 2, 45, false], ['cobra', 2, 30, false], ['puente', 3, 15, false]],
+      pasos: [['dislocaciones', 2, 30, false], ['chaturanga', 3, 20, false], ['cachorro', 2, 45, false], ['cobra', 2, 30, false], ['puente', 3, 15, false]],
     },
   ],
 
@@ -782,6 +879,7 @@ const DATA = {
     '2-4 sesiones a la semana: después del gym o en días sin entreno.',
     'Tirantez sí; pinchazo, hormigueo o dolor en la articulación no.',
     'Es normal que un lado sea más flexible que el otro. Trabaja al ritmo del lado más tenso.',
+    'En los ejercicios con repeticiones (deslizamientos, elevaciones, chaturanga…) haz repeticiones lentas y controladas durante el tiempo marcado.',
   ],
 
   semanaTipo: [

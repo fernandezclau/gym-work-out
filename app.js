@@ -911,7 +911,7 @@ function viewFlex() {
       <span class="chip">${r.pasos.length} ejercicios</span>
       ${progress(thisMonth, 8, 'este mes')}
     </div>
-    <div class="steps">${r.pasos.map((p, n) => exStep(p[0], n + 1, `${flexDose(p)} · ${DATA.flex[p[0]].tipo}`)).join('')}</div>
+    <div class="steps">${r.pasos.map((p, n) => exStep(p[0], n + 1, `${flexDose(p)} · ${DATA.flex[p[0]].reps ? 'en repeticiones' : DATA.flex[p[0]].tipo}`)).join('')}</div>
     <button type="button" class="btn" data-action="start-flex">Empezar rutina guiada</button>
   </div>`;
 
@@ -962,7 +962,7 @@ function renderPlayer() {
         <h2 class="title" style="margin-bottom:2px">${ex.nombre}</h2>
         <p class="muted">${st.label}</p>
         <div class="player-time" id="player-time">${fmtClock(Math.ceil(player.left))}</div>
-        <p class="muted" id="player-phase">${prep ? 'Colócate…' : player.paused ? 'En pausa' : 'Mantén y respira'}</p>
+        <p class="muted" id="player-phase">${prep ? 'Colócate…' : player.paused ? 'En pausa' : ex.reps ? 'Repeticiones lentas y controladas' : 'Mantén y respira'}</p>
         <div class="player-bar"><div style="width:${(player.i / player.steps.length) * 100}%"></div></div>
         <div class="player-ctrl">
           <button type="button" class="btn ghost" data-action="flex-prev" ${player.i ? '' : 'disabled'}>Atrás</button>
@@ -1049,10 +1049,10 @@ function showExercise(id) {
   const yt = `https://www.youtube.com/results?search_query=${encodeURIComponent(ex.yt)}`;
   const chipList = (ids, cls) => ids.map((m) => `<span class="chip ${cls}">${DATA.musculos[m]}</span>`).join('');
   const muscles = isFlex
-    ? `<h3>Qué estira y qué fortalece</h3>
+    ? `<h3>${ex.estira.length ? (ex.fortalece.length ? 'Qué estira y qué fortalece' : 'Qué estira') : 'Qué fortalece'}</h3>
       ${bodyMap(ex.estira, [], ex.fortalece)}
-      <div class="legend"><span><i></i>Estira</span>${ex.fortalece.length ? '<span><i class="alt"></i>Fortalece</span>' : ''}</div>
-      <p class="muted" style="margin-bottom:6px">Estira</p><div class="chips">${chipList(ex.estira, 'solid')}</div>
+      <div class="legend">${ex.estira.length ? '<span><i></i>Estira</span>' : ''}${ex.fortalece.length ? '<span><i class="alt"></i>Fortalece</span>' : ''}</div>
+      ${ex.estira.length ? `<p class="muted" style="margin-bottom:6px">Estira</p><div class="chips">${chipList(ex.estira, 'solid')}</div>` : ''}
       ${ex.fortalece.length ? `<p class="muted" style="margin:10px 0 6px">Fortalece</p><div class="chips">${chipList(ex.fortalece, '')}</div>` : ''}`
     : `<h3>Qué fortalece</h3>
       ${bodyMap(ex.prim, ex.sec)}

@@ -1,6 +1,6 @@
 // Guarda la app en caché para que funcione sin conexión.
 // Sube la versión al cambiar archivos para que el móvil descargue la nueva.
-const CACHE = 'migym-v4';
+const CACHE = 'migym-v5';
 const ASSETS = [
   './',
   './index.html',
