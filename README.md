@@ -11,7 +11,7 @@ Web app estática (PWA) con un plan de gimnasio para principiantes: 3 días de c
 - **Plan**: 3 fases de 4 semanas (Aprender → Construir → Progresar), días del plan y semana tipo.
 - **Flexibilidad**: 4 rutinas guiadas (piernas y splits, split frontal, apertura y pancake, espalda y hombros) con cuenta atrás y aviso sonoro, pautas para estirar bien y ficha de cada estiramiento con lo que estira, lo que fortalece y a qué ayuda.
 - **Progreso**: calendario (gym y flexibilidad), racha de semanas, medidas corporales con gráfica (peso, grasa, perímetros…), récords personales con aviso al superarlos, gráfica por ejercicio e historial.
-- **Guía**: ficha de cada ejercicio con ilustración animada, mapa de los músculos que trabaja, para qué sirve y cómo se hace; glosario y consejos.
+- **Guía**: ficha de cada ejercicio con ilustración animada, mapa de los músculos que trabaja, para qué sirve y cómo se hace; cómo elegir el peso y cuándo subirlo; glosario y consejos.
 
 Los datos se guardan solo en el móvil (`localStorage`). Desde *Ajustes* (rueda dentada) se puede exportar o importar una copia.
 

@@ -849,7 +849,7 @@ function viewRecords() {
 }
 
 function viewGuia() {
-  const tabs = [['ejercicios', 'Ejercicios'], ['glosario', 'Glosario'], ['consejos', 'Consejos']];
+  const tabs = [['ejercicios', 'Ejercicios'], ['peso', 'Peso'], ['glosario', 'Glosario'], ['consejos', 'Consejos']];
   let html = `<div class="segmented">${tabs.map(([k, l]) => `<button type="button" class="${ui.guia === k ? 'on' : ''}" data-action="guia-tab" data-v="${k}">${l}</button>`).join('')}</div>`;
 
   if (ui.guia === 'ejercicios') {
@@ -870,6 +870,13 @@ function viewGuia() {
       html += label(title);
       html += `<div class="card">${list.map((w) => `<div class="list-row"><span class="grow"><b>${w.nombre}</b> <span class="muted">· ${w.dosis}</span><br><span class="muted">${w.como}</span></span></div>`).join('')}</div>`;
     }
+  } else if (ui.guia === 'peso') {
+    const P = DATA.elegirPeso;
+    html += label('Cómo elegir el peso');
+    html += `<div class="card"><p style="color:var(--ink);font-size:15px">${P.intro}</p>
+      <div class="steps" style="margin-top:8px">${P.pasos.map((t, i) => `<div class="step"><span class="num">${i + 1}</span><div class="step-main"><p style="color:var(--ink);font-size:15px">${t}</p></div><span></span></div>`).join('')}</div></div>`;
+    html += label('Al terminar la serie, ¿cuántas más podrías?');
+    html += `<div class="card">${P.tabla.map(([q, v, a]) => `<div class="list-row"><span class="grow"><b>${q}</b> <span class="muted">· ${v}</span><br><span class="muted">${a}</span></span></div>`).join('')}</div>`;
   } else if (ui.guia === 'glosario') {
     html += `<div class="card">${DATA.glosario.map(([t, d]) => `<div class="list-row"><span class="grow"><b>${t}</b><br><span class="muted">${d}</span></span></div>`).join('')}</div>`;
   } else {
